@@ -1,10 +1,10 @@
 {if $discounts}
-    <ul class="product-discounts">
+    <div class="addvoucher-list">
         {foreach from=$discounts item=discount}
-            <div id="voucher-name" style="color: #d90464;">
-                {$discount.name}
+            <div class="addvoucher-item">
+                <span class="addvoucher-name" style="color: #d90464;">{$discount.name|escape:'html':'UTF-8'}</span><br>
+                <span class="addvoucher-text">{l s='After Code:' mod='addvoucher'}</span> <strong class="addvoucher-code" style="color: #d90464;">{$discount.code|escape:'html':'UTF-8'}</strong>
             </div>
-            <span id="voucher-text-b">{l s='After Code:' mod='addvoucher'}</span> <span id="voucher-code" style="color: #d90464;">{$discount.code}</span>
         {/foreach}
-    </ul>
+    </div>
 {/if}

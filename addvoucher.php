@@ -36,7 +36,7 @@ class Addvoucher extends Module
     {
         $this->name = 'addvoucher';
         $this->tab = 'front_office_features';
-        $this->version = '1.0.0';
+        $this->version = '1.0.1';
         $this->author = 'iamshoaibktk@gmail.com';
         $this->need_instance = 0;
 
@@ -62,8 +62,6 @@ class Addvoucher extends Module
         Configuration::updateValue('ADDVOUCHER_LIVE_MODE', false);
 
         return parent::install() &&
-            $this->registerHook('header') &&
-            $this->registerHook('displayBackOfficeHeader') &&
             $this->registerHook('displayProductPriceBlock');
     }
 
@@ -87,30 +85,36 @@ class Addvoucher extends Module
         return $output;
     }
 
+    /**
+     * Product page: under the price. Product lists: at the end of the price block.
+     * The "custom_price" position is not used: what a module returns there replaces the price.
+     */
     public function hookDisplayProductPriceBlock($params)
     {
-        if($params['type'] == 'custom_price'){
-
-
-            $product = new Product($params['product']['id_product']);
-            // Example: Assuming you want to get the vouchers for this product
-            $discounts = CartRule::getCustomerCartRules(
-                $this->context->language->id,
-                $this->context->customer->id,
-                true,
-                true
-            );
-
-                      // Render your discount voucher template
-                      $this->context->smarty->assign([
-                        'discounts' => $discounts,
-                    ]);
-        
-                    // return $this->display(__FILE__, 'views/templates/hook/product_discount.tpl');
-
-            // dump($discounts);
-
-            return $this->display(__FILE__, 'views/templates/hook/addvoucher.tpl');
+        $type = isset($params['type']) ? $params['type'] : '';
+        $origin = isset($params['hook_origin']) ? $params['hook_origin'] : '';
+        if ($type !== 'after_price' && !($type === 'weight' && $origin !== 'product_sheet')) {
+            return '';
         }
+
+        $discounts = array();
+        $rules = CartRule::getCustomerCartRules(
+            (int) $this->context->language->id,
+            (int) $this->context->customer->id,
+            true,
+            true
+        );
+        foreach ($rules as $rule) {
+            if ($rule['code'] !== '') {
+                $discounts[] = $rule;
+            }
+        }
+        if (!$discounts) {
+            return '';
+        }
+
+        $this->context->smarty->assign('discounts', $discounts);
+
+        return $this->display(__FILE__, 'views/templates/hook/addvoucher.tpl');
     }
 }
